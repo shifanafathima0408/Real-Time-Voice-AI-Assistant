@@ -1,3 +1,4 @@
+
 // Get HTML elements
 const micButton = document.getElementById("micButton");
 const transcript = document.getElementById("transcript");
@@ -7,45 +8,96 @@ const history = document.getElementById("history");
 
 // Check browser support
 const SpeechRecognition =
-window.SpeechRecognition || window.webkitSpeechRecognition;
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if (SpeechRecognition) {
 
-const recognition = new SpeechRecognition();
+    const recognition = new SpeechRecognition();
 
-recognition.continuous = false;
-recognition.lang = "en-IN";
-recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
 
-micButton.addEventListener("click", () => {
-    recognition.start();
-    status.textContent = "Status: Listening...";
-});
+    let isListening = false;
 
-recognition.onresult = (event) => {
+    // Start and stop microphone interaction
+    micButton.addEventListener("click", () => {
 
-    const spokenText = event.results[0][0].transcript;
+        if (!isListening) {
+            try {
+                recognition.start();
+            } catch (error) {
+                status.textContent = "Error: " + error.message;
+            }
+        } else {
+            recognition.stop();
+        }
 
-    transcript.textContent = spokenText;
+    });
 
-    response.textContent = "You said: " + spokenText;
+    // When listening starts
+    recognition.onstart = () => {
+        isListening = true;
+        micButton.textContent = "Stop Listening";
+        status.textContent = "Status: Listening...";
+    };
 
-    const item = document.createElement("p");
-    item.textContent = "You: " + spokenText;
+    // When speech is detected
+    recognition.onresult = (event) => {
 
-    history.appendChild(item);
+        const spokenText = event.results[0][0].transcript;
 
-    status.textContent = "Status: Speech detected";
-};
+        transcript.textContent = spokenText;
+        response.textContent = "You said: " + spokenText;
 
-recognition.onerror = (event) => {
-    status.textContent = "Error: " + event.error;
-};
+        const item = document.createElement("p");
+        item.textContent = "You: " + spokenText;
 
-recognition.onend = () => {
-    status.textContent = "Status: Idle";
-};
+        history.appendChild(item);
+
+        status.textContent = "Status: Speech detected";
+    };
+
+    // Handle microphone errors
+    recognition.onerror = (event) => {
+
+        if (event.error === "not-allowed" ||
+            event.error === "service-not-allowed") {
+
+            status.textContent =
+                "Error: Microphone permission denied.";
+
+        } else if (event.error === "no-speech") {
+
+            status.textContent =
+                "Error: No speech detected. Try again.";
+
+        } else if (event.error === "audio-capture") {
+
+            status.textContent =
+                "Error: Microphone not available.";
+
+        } else {
+
+            status.textContent = "Error: " + event.error;
+        }
+    };
+
+    // When listening ends
+    recognition.onend = () => {
+
+        isListening = false;
+        micButton.textContent = "Start Listening";
+        
+        if (!status.textContent.startsWith("Error:")) {
+            status.textContent = "Status: Idle";
+        }
+    };
 
 } else {
-status.textContent = "Speech recognition is not supported in this browser.";
+
+    status.textContent =
+        "Speech recognition is not supported in this browser.";
+
+    micButton.disabled = true;
 }
