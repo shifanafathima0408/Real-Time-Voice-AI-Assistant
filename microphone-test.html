@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Microphone Access Test</title>
+</head>
+<body>
+
+    <h2>Microphone Access Test</h2>
+
+    <p id="status">Status: Inactive</p>
+
+    <button onclick="startMic()">Start Microphone</button>
+    <button onclick="stopMic()">Stop Microphone</button>
+
+    <p id="error"></p>
+
+    <script>
+        let microphoneStream = null;
+
+        async function startMic() {
+            try {
+                microphoneStream =
+                    await navigator.mediaDevices.getUserMedia({
+                        audio: true
+                    });
+
+                document.getElementById("status").textContent =
+                    "Status: Listening";
+
+                document.getElementById("error").textContent = "";
+
+            } catch (err) {
+                document.getElementById("status").textContent =
+                    "Status: Inactive";
+
+                document.getElementById("error").textContent =
+                    "Microphone Error: " + err.message;
+            }
+        }
+
+        function stopMic() {
+            if (microphoneStream) {
+                microphoneStream.getTracks().forEach(track => track.stop());
+                microphoneStream = null;
+            }
+
+            document.getElementById("status").textContent =
+                "Status: Inactive";
+        }
+    </script>
+
+</body>
+</html>
