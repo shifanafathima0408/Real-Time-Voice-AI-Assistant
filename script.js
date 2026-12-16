@@ -1,4 +1,13 @@
+// Temporary Mock Backend for STT
 
+async function mockSTTBackend(spokenText) {
+    console.log("Sending text to mock backend...");
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    return {
+        text: spokenText,
+        status: "success"
+    };
+}
 // Get HTML elements
 const micButton = document.getElementById("micButton");
 const transcript = document.getElementById("transcript");
@@ -34,7 +43,6 @@ if (SpeechRecognition) {
         }
 
     });
-
     // When listening starts
     recognition.onstart = () => {
         isListening = true;
@@ -43,17 +51,64 @@ if (SpeechRecognition) {
     };
 
     // When speech is detected
-    recognition.onresult = (event) => {
+    recognition.onresult = async(event) => {
 
         const spokenText = event.results[0][0].transcript;
 
-        transcript.textContent = spokenText;
-        response.textContent = "You said: " + spokenText;
+// Handle empty input
+if (!spokenText.trim()) {
+    transcript.textContent = "No speech detected. Please try again.";
+    status.textContent = "Status: Empty input";
+    return;
+}
+status.textContent = "Status: Processing...";
 
-        const item = document.createElement("p");
-        item.textContent = "You: " + spokenText;
+let backendResult;
 
-        history.appendChild(item);
+try {
+    backendResult = await mockSTTBackend(spokenText);
+} catch (error) {
+    status.textContent = "Error: Unable to connect to server.";
+    return;
+} 
+
+transcript.textContent = backendResult.text;
+
+console.log("Backend Response:", backendResult);
+
+        
+        let assistantReply = "";
+
+if (spokenText.toLowerCase().includes("hello")) {
+    assistantReply = "Hello! How can I help you?";
+}
+else if (spokenText.toLowerCase().includes("how are you")) {
+    assistantReply = "I am doing great! Thank you for asking.";
+}
+else if (spokenText.toLowerCase().includes("your name")) {
+    assistantReply = "I am your Voice AI Assistant.";
+}
+else if (spokenText.toLowerCase().includes("thank you")) {
+    assistantReply = "You are welcome!";
+}
+else {
+    assistantReply = "Sorry, I am still learning. Can you try again?";
+}
+
+response.textContent = assistantReply;
+status.textContent = "Status: Processing...";
+
+const speech = new SpeechSynthesisUtterance(assistantReply);
+speech.lang = "en-IN";
+window.speechSynthesis.speak(speech);
+
+        const userItem = document.createElement("p");
+userItem.textContent = "You: " + spokenText;
+history.appendChild(userItem);
+
+const assistantItem = document.createElement("p");
+assistantItem.textContent = "Assistant: " + assistantReply;
+history.appendChild(assistantItem);
 
         status.textContent = "Status: Speech detected";
     };
