@@ -98,9 +98,10 @@ else {
 response.textContent = assistantReply;
 status.textContent = "Status: Processing...";
 
-const speech = new SpeechSynthesisUtterance(assistantReply);
-speech.lang = "en-IN";
-window.speechSynthesis.speak(speech);
+window.currentSpeech = new SpeechSynthesisUtterance(assistantReply);
+window.currentSpeech.lang = "en-IN";
+window.speechSynthesis.cancel();
+window.speechSynthesis.speak(window.currentSpeech);
 
         const userItem = document.createElement("p");
 userItem.textContent = "You: " + spokenText;
@@ -156,3 +157,24 @@ history.appendChild(assistantItem);
 
     micButton.disabled = true;
 }
+// TTS Play, Pause and Stop Controls
+const playButton = document.getElementById("playButton");
+const pauseButton = document.getElementById("pauseButton");
+const stopButton = document.getElementById("stopButton");
+// Play assistant response
+playButton.addEventListener("click", function () {
+    if (window.currentSpeech) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(window.currentSpeech);
+    } else {
+        alert("Please get an assistant response first.");
+    }
+});
+// Pause speech
+pauseButton.addEventListener("click", function () {
+    window.speechSynthesis.pause();
+});
+// Stop speech
+stopButton.addEventListener("click", function () {
+    window.speechSynthesis.cancel();
+});
