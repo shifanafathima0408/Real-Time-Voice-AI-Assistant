@@ -11,7 +11,30 @@ const messageInput = document.getElementById("messageInput");
 const sendButton = document.getElementById("sendButton");
 const speakingIndicator = document.getElementById("speakingIndicator");
 
+// Day 6 elements
+const sessionIdDisplay = document.getElementById("sessionId");
+const newConversationButton =
+    document.getElementById("newConversationButton");
+
 const API_URL = "http://127.0.0.1:8000/chat";
+
+// Conversation session management
+let sessionId = "";
+let conversationVersion = 0;
+
+function generateSessionId() {
+    if (window.crypto && window.crypto.randomUUID) {
+        return window.crypto.randomUUID();
+    }
+
+    return "session-" + Date.now() + "-" +
+        Math.random().toString(36).substring(2, 9);
+}
+
+function startNewSession() {
+    sessionId = generateSessionId();
+    sessionIdDisplay.textContent = "Session ID: " + sessionId;
+}
 
 // Display messages in conversation
 function addChatMessage(sender, message) {
@@ -27,12 +50,15 @@ function addChatMessage(sender, message) {
 // Add messages to history
 function addHistoryMessage(sender, message) {
     const item = document.createElement("p");
+
     item.textContent = sender + ": " + message;
     history.appendChild(item);
 }
 
 // Speak assistant response
 function speakResponse(reply) {
+    window.speechSynthesis.cancel();
+
     window.currentSpeech = new SpeechSynthesisUtterance(reply);
     window.currentSpeech.lang = "en-IN";
 
@@ -51,12 +77,13 @@ function speakResponse(reply) {
         status.textContent = "Status: Idle";
     };
 
-    window.speechSynthesis.cancel();
     window.speechSynthesis.speak(window.currentSpeech);
 }
 
-// Send a message to the real AI backend
+// Send a message to the AI backend
 async function sendToAI(userMessage) {
+    const currentVersion = conversationVersion;
+
     status.textContent = "Status: Processing...";
     speakingIndicator.textContent = "Waiting for AI response...";
 
@@ -76,6 +103,12 @@ async function sendToAI(userMessage) {
         }
 
         const data = await result.json();
+
+        // Ignore responses from an old conversation
+        if (currentVersion !== conversationVersion) {
+            return;
+        }
+
         const assistantReply = data.ai_response;
 
         response.textContent = assistantReply;
@@ -86,6 +119,10 @@ async function sendToAI(userMessage) {
         speakResponse(assistantReply);
 
     } catch (error) {
+        if (currentVersion !== conversationVersion) {
+            return;
+        }
+
         console.error("AI connection error:", error);
 
         response.textContent =
@@ -111,9 +148,11 @@ async function sendMessage() {
     messageInput.value = "";
     sendButton.disabled = true;
 
-    await sendToAI(userMessage);
-
-    sendButton.disabled = false;
+    try {
+        await sendToAI(userMessage);
+    } finally {
+        sendButton.disabled = false;
+    }
 }
 
 // Send button and Enter key
@@ -130,14 +169,15 @@ const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
+let recognition = null;
+let isListening = false;
+
 if (SpeechRecognition) {
-    const recognition = new SpeechRecognition();
+    recognition = new SpeechRecognition();
 
     recognition.continuous = false;
     recognition.lang = "en-IN";
     recognition.interimResults = false;
-
-    let isListening = false;
 
     micButton.addEventListener("click", () => {
         if (!isListening) {
@@ -219,3 +259,42 @@ stopButton.addEventListener("click", () => {
     speakingIndicator.textContent = "Assistant is idle";
     status.textContent = "Status: Idle";
 });
+
+// DAY 6: New Conversation / Reset
+newConversationButton.addEventListener("click", () => {
+
+    // Invalidate pending AI responses
+    conversationVersion++;
+
+    // Stop microphone recognition
+    if (recognition && isListening) {
+        recognition.stop();
+    }
+
+    // Stop assistant speech
+    window.speechSynthesis.cancel();
+    window.currentSpeech = null;
+
+    // Clear conversation history
+    chatBox.innerHTML = "";
+    history.innerHTML = "";
+
+    // Reset transcript and response
+    transcript.textContent = "Your speech will appear here...";
+    response.textContent = "Your AI response will appear here...";
+
+    // Clear text input
+    messageInput.value = "";
+
+    // Reset status indicators
+    status.textContent = "Status: Idle";
+    speakingIndicator.textContent = "Assistant is idle";
+
+    // Create a new session ID
+    startNewSession();
+
+    console.log("New conversation started:", sessionId);
+});
+
+// Start the first session when the application loads
+startNewSession();
