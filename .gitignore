@@ -1,0 +1,16 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Audio recordings (local test files)
+audio/*.wav
+
+# Environment variables
+.env
+
+# IDE settings
+.vscode/

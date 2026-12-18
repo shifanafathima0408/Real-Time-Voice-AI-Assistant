@@ -5,7 +5,6 @@ body {
     text-align: center;
     padding: 30px;
 }
-
 .container {
     background: white;
     max-width: 600px;
@@ -13,7 +12,6 @@ body {
     padding: 30px;
     border-radius: 15px;
 }
-
 button {
     background-color: #4b65d1;
     color: white;
@@ -22,11 +20,47 @@ button {
     border-radius: 8px;
     cursor: pointer;
 }
-
 h1 {
     color: #293b85;
 }
-
 h3 {
     color: #4b65d1;
 }
+/* Day 5 - Text Conversation Layout */
+#chatBox {
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    padding: 15px;
+    min-height: 150px;
+    margin-bottom: 15px;
+    background-color: #ffffff;
+    text-align: left;
+}
+.user-message {
+    background-color: #dbeafe;
+    padding: 12px;
+    margin: 10px 0 10px auto;
+    border-radius: 10px;
+    text-align: right;
+    max-width: 75%;
+}
+.assistant-message {
+    background-color: #e5e7eb;
+    padding: 12px;
+    margin: 10px auto 10px 0;
+    border-radius: 10px;
+    text-align: left;
+    max-width: 75%;
+}
+#messageInput {
+    width: 65%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+#speakingIndicator {
+    font-weight: bold;
+    color: green;
+    margin-top: 15px;
+}
+
